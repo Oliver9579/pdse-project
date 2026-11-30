@@ -173,21 +173,3 @@ their default settings.
 | `ObserverTest.cpp`     | notifications, weak references, logger, alert, statement |
 | `CommandTest.cpp`      | undo/redo, rollback of failed transfers, history rules  |
 | `BankTest.cpp`         | the whole flow across several accounts                  |
-
-## Git history
-
-Each feature was developed and committed separately:
-
-```bash
-git log --reverse --oneline
-```
-
-1. CMake project with GoogleTest
-2. `Money` value type and the error hierarchy
-3. Checking/savings accounts and the Factory
-4. Account states with the State pattern
-5. Observers
-6. Transactions with undo/redo (Command pattern)
-7. `Bank` and the demo program
-8. Continuous integration (GitLab + GitHub)
-9. This README
