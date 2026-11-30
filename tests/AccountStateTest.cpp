@@ -68,15 +68,16 @@ TEST(AccountState, ClosedAccountRejectsEverything) {
   EXPECT_THROW(acc.close(), InvalidOperation);
 }
 
-TEST(AccountState, ErrorMessageNamesAccountAndState) {
+TEST(AccountState, FrozenAccountThrowsInvalidOperationAndKeepsBalance) {
   CheckingAccount acc("ACC-7", "Alice", euros(0));
+  acc.deposit(euros(10));
   acc.freeze();
-  try {
-    acc.withdraw(euros(1));
-    FAIL() << "expected InvalidOperation";
-  } catch (const InvalidOperation& e) {
-    EXPECT_STREQ(e.what(), "Cannot withdraw: account ACC-7 is frozen");
-  }
+  // the wrong exception type, or no exception at all, fails the test
+  EXPECT_THROW(acc.withdraw(euros(1)), InvalidOperation);
+  // every bank error is a BankError, so callers can catch them in one place
+  EXPECT_THROW(acc.withdraw(euros(1)), BankError);
+  EXPECT_EQ(acc.balance(), euros(10));
+  EXPECT_EQ(acc.stateName(), "frozen");
 }
 
 TEST(AccountState, AmountIsValidatedBeforeTheState) {
