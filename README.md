@@ -15,12 +15,12 @@ classic Gang of Four design pattern.
 | CMake                     | `CMakeLists.txt`, `src/`, `app/`, `tests/`, `cmake/`        |
 | GoogleTest tests          | `tests/`: 51 GoogleTest tests + 1 CTest output test, ~98% line coverage |
 | Standard output tests     | `tests/StdoutTest.cpp`, `bank_demo.stdout` (see *Standard output tests* below) |
-| Exception tests           | `EXPECT_THROW` in every test file, no manual try/catch      |
+| Exception tests           | `EXPECT_THROW` (37 assertions), no manual try/catch      |
 | Continuous integration    | `.github/workflows/ci.yml` (build, tests, docs)             |
 
 ## Build and run
 
-Requirements: a C++17 compiler (GCC, Clang or Apple Clang), CMake 3.16+ and
+Requirements: a C++17 compiler (GCC, Clang or Apple Clang), CMake 3.20+ and
 Git. GoogleTest is downloaded automatically if it is not installed.
 
 ```bash
