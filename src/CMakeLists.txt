@@ -6,6 +6,7 @@ add_library(bank_core STATIC
   bank/AccountState.cpp
   bank/Bank.cpp
   bank/Command.cpp
+  bank/Demo.cpp
   bank/Money.cpp
   bank/Version.cpp
 )
