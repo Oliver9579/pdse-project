@@ -1,0 +1,2 @@
+# Expected program output must keep Unix line endings on every platform
+tests/expected/*.txt text eol=lf

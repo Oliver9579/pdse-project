@@ -1,0 +1,54 @@
+BankSystem 1.0.0 demo
+
+=== Factory: open accounts ===
+  ACC-0001  Alice (checking, active): 0.00
+  ACC-0002  Bob (savings, active): 0.00
+
+=== Command: transactions (observers log them) ===
+[ACC-0001] deposit 1000.00 -> balance 1000.00
+[ACC-0001] withdrawal 250.00 -> balance 750.00
+[ACC-0002] deposit 250.00 -> balance 250.00
+[ACC-0001] withdrawal 900.00 -> balance -150.00
+ALERT [ACC-0001] balance -150.00 is below 100.00
+  ACC-0001  Alice (checking, active): -150.00
+  ACC-0002  Bob (savings, active): 250.00
+
+=== Command: undo / redo ===
+Undo list: [withdraw 900.00 from ACC-0001] [transfer 250.00 from ACC-0001 to ACC-0002] [deposit 1000.00 to ACC-0001]
+[ACC-0001] deposit 900.00 -> balance 750.00
+  ACC-0001  Alice (checking, active): 750.00
+  ACC-0002  Bob (savings, active): 250.00
+[ACC-0001] withdrawal 900.00 -> balance -150.00
+ALERT [ACC-0001] balance -150.00 is below 100.00
+[ACC-0001] deposit 900.00 -> balance 750.00
+[ACC-0002] deposit 0.63 -> balance 250.63
+Interest paid to Bob: 0.63
+
+=== State: freeze, try to withdraw, unfreeze ===
+[ACC-0001] state change active -> frozen
+Rejected: Cannot withdraw: account ACC-0001 is frozen
+[ACC-0001] deposit 5.00 -> balance 755.00
+[ACC-0001] state change frozen -> active
+
+=== Errors are reported, not ignored ===
+Rejected: Cannot withdraw 10000.00 from ACC-0002: only 250.63 available
+Rejected: Cannot close account ACC-0002: balance is 250.63, it must be 0.00
+
+=== Final balances ===
+  ACC-0001  Alice (checking, active): 755.00
+  ACC-0002  Bob (savings, active): 250.63
+Total: 1005.63
+Low balance alerts: 2
+
+=== Observer: statement of ACC-0001 ===
+Statement of ACC-0001
+event               amount     balance
+deposit           +1000.00     1000.00
+withdrawal         -250.00      750.00
+withdrawal         -900.00     -150.00
+deposit            +900.00      750.00
+withdrawal         -900.00     -150.00
+deposit            +900.00      750.00
+state change                    750.00  (active -> frozen)
+deposit              +5.00      755.00
+state change                    755.00  (frozen -> active)
