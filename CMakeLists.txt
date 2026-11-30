@@ -4,6 +4,7 @@
 #   cmake --build build
 #   ctest --test-dir build --output-on-failure
 #   ./build/app/bank_demo
+#   cmake --build build --target docs      (Doxygen documentation)
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -31,6 +32,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 include(CompilerWarnings)
 include(Coverage)
+include(Documentation)
 
 add_subdirectory(src)
 add_subdirectory(app)
