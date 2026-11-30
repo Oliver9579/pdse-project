@@ -1,4 +1,7 @@
-# GitHub Actions: build and test on Linux (GCC) and macOS (Apple Clang).
+# GitHub Actions: runs on every push and pull request.
+#  * build-and-test: build, all unit + standard output tests and the demo,
+#    on Linux (GCC) and macOS (Apple Clang)
+#  * docs: Doxygen documentation; any undocumented member fails the job
 name: CI
 
 on: [push, pull_request]
@@ -6,6 +9,7 @@ on: [push, pull_request]
 jobs:
   build-and-test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -19,3 +23,19 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Demo
         run: ./build/app/bank_demo
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Doxygen
+        run: sudo apt-get update && sudo apt-get install -y doxygen
+      - name: Configure
+        run: cmake -S . -B build -DBANK_BUILD_TESTS=OFF -DBANK_DOCS_WARNINGS_AS_ERRORS=ON
+      - name: Generate documentation
+        run: cmake --build build --target docs
+      - name: Upload documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-documentation
+          path: build/docs/html
