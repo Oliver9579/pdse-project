@@ -6,13 +6,17 @@ accounts, deposit, withdraw, transfer, pay interest, freeze and close
 accounts, and **undo/redo** transactions. Each feature is built around a
 classic Gang of Four design pattern.
 
-| Requirement     | Where                                                          |
-|-----------------|----------------------------------------------------------------|
-| Source code     | `src/bank/` (library), `app/main.cpp` (demo)                   |
-| Design patterns | State, Command, Observer, Factory (see below)                  |
-| CMake           | `CMakeLists.txt`, `src/`, `app/`, `tests/`, `cmake/`           |
-| Version control | Git, one commit per feature (`git log --reverse`)              |
-| Unit tests      | `tests/`: 46 GoogleTest tests, ~97% line coverage              |
+| Requirement               | Where                                                       |
+|---------------------------|-------------------------------------------------------------|
+| C++ source code           | `src/bank/` (library), `app/main.cpp` (demo program)        |
+| Design patterns           | State, Command, Observer, Factory (see *Design patterns* below) |
+| Doxygen documentation     | every header in `src/bank/`; `cmake --build build --target docs` |
+| Git commit history        | one commit per feature (`git log --reverse`)                |
+| CMake                     | `CMakeLists.txt`, `src/`, `app/`, `tests/`, `cmake/`        |
+| GoogleTest tests          | `tests/`: 51 GoogleTest tests + 1 CTest output test, ~98% line coverage |
+| Standard output tests     | `tests/StdoutTest.cpp`, `bank_demo.stdout` (see *Standard output tests* below) |
+| Exception tests           | `EXPECT_THROW` in every test file, no manual try/catch      |
+| Continuous integration    | `.github/workflows/ci.yml` (build, tests, docs)             |
 
 ## Build and run
 
@@ -20,13 +24,16 @@ Requirements: a C++17 compiler (GCC, Clang or Apple Clang), CMake 3.16+ and
 Git. GoogleTest is downloaded automatically if it is not installed.
 
 ```bash
-cmake -S . -B build                      # configure (out-of-source)
-cmake --build build                      # compile
-ctest --test-dir build --output-on-failure   # run the unit tests
-./build/app/bank_demo                    # run the demo scenario
+cmake -S . -B build                          # configure (out-of-source)
+cmake --build build                          # compile
+ctest --test-dir build --output-on-failure   # run all tests
+./build/app/bank_demo                        # run the demo scenario
+cmake --build build --target docs            # Doxygen docs -> build/docs/html/index.html
 ```
 
-On macOS: `xcode-select --install` (compiler) and `brew install cmake`.
+`./build.sh [Debug|Release] [--docs]` does all of the above in one step.
+
+On macOS: `xcode-select --install` (compiler), `brew install cmake doxygen`.
 
 Optional test coverage report (needs `lcov`, e.g. `brew install lcov`):
 
@@ -39,7 +46,8 @@ cmake --build build-cov --target coverage    # report in build-cov/coverage/inde
 
 ```
 CMakeLists.txt            top-level build: options, C++17, subdirectories
-cmake/                    compiler warnings and coverage helpers
+build.sh                  configure + build + test + demo in one step
+cmake/                    compiler warnings, coverage and Doxygen helpers
 src/bank/                 the bank_core library
   Money                   exact money amounts (integer cents)
   Errors                  exception hierarchy (BankError, InsufficientFunds, ...)
@@ -49,10 +57,12 @@ src/bank/                 the bank_core library
   AccountObserver         Observer pattern (logger, alert, statement)
   Command                 Command pattern (transactions, undo/redo history)
   Bank                    ties everything together
-app/main.cpp              bank_demo: walk-through of every pattern
-tests/                    GoogleTest unit tests, one file per component
-.gitlab-ci.yml            CI pipeline (build, test, coverage)
-.github/workflows/ci.yml  the same on GitHub (Linux + macOS)
+  Demo                    the demo scenario (runDemo), used by bank_demo
+app/main.cpp              bank_demo: calls runDemo(std::cout)
+tests/                    GoogleTest tests, one file per component
+  expected/               expected standard output of bank_demo
+  CompareOutput.cmake     runs a program and compares its output (CTest)
+.github/workflows/ci.yml  CI: build + tests on Linux and macOS, Doxygen docs
 ```
 
 ## Design patterns
@@ -163,7 +173,8 @@ their default settings.
 
 ## Tests
 
-`ctest --test-dir build` runs 46 GoogleTest unit tests:
+`ctest --test-dir build` runs 52 tests: 51 GoogleTest tests and one CTest
+test of the real program's output.
 
 | File                   | Tests                                                   |
 |------------------------|---------------------------------------------------------|
@@ -173,3 +184,40 @@ their default settings.
 | `ObserverTest.cpp`     | notifications, weak references, logger, alert, statement |
 | `CommandTest.cpp`      | undo/redo, rollback of failed transfers, history rules  |
 | `BankTest.cpp`         | the whole flow across several accounts                  |
+| `StdoutTest.cpp`       | printed output of observers, statement and the demo     |
+
+### Standard output tests
+The text the program prints is compared with the expected text, character
+by character:
+
+- `StdoutTest.cpp` captures `std::cout` with GoogleTest's
+  `testing::internal::CaptureStdout()` / `GetCapturedStdout()` and compares
+  it with `EXPECT_EQ`, e.g.:
+  ```cpp
+  CaptureStdout();
+  acc.deposit(euros(100));
+  EXPECT_EQ(GetCapturedStdout(), "[ACC-1] deposit 100.00 -> balance 100.00\n");
+  ```
+  The whole demo scenario is compared with `tests/expected/bank_demo_output.txt`.
+- The CTest test `bank_demo.stdout` runs the real `bank_demo` executable and
+  compares its standard output with the same file. On a mismatch the actual
+  output is written to `build/tests/bank_demo_actual_output.txt`, so
+  `diff` shows exactly what changed.
+
+### Exception tests
+Errors are checked with GoogleTest's assertions, never with a manual
+try/catch, e.g.:
+```cpp
+EXPECT_THROW(account.withdraw(euros(1000)), InsufficientFunds);
+```
+`EXPECT_THROW` fails both when nothing is thrown and when a different
+exception type is thrown.
+
+## Documentation
+
+All public classes and functions are documented with Doxygen comments
+(`@brief`, `@param`, `@return`, `@throws`). `cmake --build build --target docs`
+generates the HTML documentation into `build/docs/html` (this README is the
+main page). Undocumented members are reported as warnings; the CI builds the
+docs with `-DBANK_DOCS_WARNINGS_AS_ERRORS=ON`, so it fails on any of them, and
+attaches the HTML documentation to every run as a downloadable artifact.
